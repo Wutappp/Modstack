@@ -682,3 +682,31 @@ WHERE mod_id IN (
     FROM Mods
     WHERE status = 'rejected'
 );
+
+-- ----------------------------------------------------------------------------
+-- Statement 33: Games Without Compatible Mods
+-- Find all games that do not have any approved mods
+-- compatible with their latest game version.
+-- ----------------------------------------------------------------------------
+
+SELECT g.title AS game_title,
+       gv.version_number AS latest_version
+FROM Games g
+JOIN Game_Versions gv
+    ON g.game_id = gv.game_id
+WHERE gv.release_date = (
+    SELECT MAX(gv2.release_date)
+    FROM Game_Versions gv2
+    WHERE gv2.game_id = g.game_id
+)
+AND NOT EXISTS (
+    SELECT 1
+    FROM Mods m
+    JOIN Compatibility c
+        ON m.mod_id = c.mod_id
+    WHERE m.game_id = g.game_id
+        AND c.game_version_id = gv.game_version_id
+        AND c.is_compatible = 1
+        AND m.status = 'approved'
+)
+ORDER BY g.title;
